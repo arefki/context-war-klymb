@@ -1,0 +1,1 @@
+{"description":"Klymb Vibe Code Hackathon Problem 1 — Context War: smallest proving evidence set for placement eligibility","name":"context-war","private":true,"scripts":{"test":"node --test test/solver.test.mjs"},"type":"module","version":"1.0.0"}
