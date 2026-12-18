@@ -28,3 +28,8 @@
 - Prompt: "Tambah kasus: paket 30 dokumen penuh noise, 10th/12th percentage, disciplinary, koreksi tanpa kata supersedes, record resmi bertanggal."
 - Hasil: 20/21 hijau. Yang gagal: "at least 60% in 12th" — angka 12 di dalam kata "12th" terbaca sebagai nilai requirement dan nilai fakta, dua kesalahan yang saling menutupi jadi eligible palsu.
 - Keputusan/revisi dan alasannya: Pemilih angka sekarang mengabaikan digit di dalam keyword atribut itu sendiri, di sisi requirement dan fakta. 21/21 hijau. Pelajaran dicatat: test yang lolos karena dua bug saling menutupi lebih berbahaya daripada test merah.
+
+### 5. 18 Des 21:52 WIB — deploy live + repo publik
+- Prompt: "Deploy versi tipis end-to-end malam ini juga: repo GitHub publik + URL live, verifikasi dari luar, jangan tunggu Minggu."
+- Hasil: Repo publik https://github.com/arefki/context-war-klymb (commit c44dcd5) dan situs Netlify https://soft-vacherin-490ffe.netlify.app Published. Verifikasi mandiri dari luar: GET / 200; POST demo resmi → eligible, evidence D1/D3/D5; POST kasus rumour → ineligible D1/D2. Jalur yang gagal di tengah: GitHub App tidak bisa membuat repo (403), push ke repo kosong gagal inisialisasi — diatasi buat repo + commit awal lewat web UI, lalu push API. Zip deploy pertama gagal grant karena file dibangun ulang di tengah jalan — grant segar menyelesaikan.
+- Keputusan/revisi dan alasannya: Submit link ke Klymb lebih awal sebagai asuransi (halaman resmi: entry bisa diubah sampai deadline), lalu perkeras solver Sabtu dan finalisasi Minggu. URL live sejak jam pertama, bukan jam terakhir.

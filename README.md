@@ -4,6 +4,11 @@ Klymb Vibe Code Hackathon, **Problem 1: Context War**. An agent for a fictional
 campus placement office: given a question and up to 30 short records, decide
 whether a student qualifies for a drive and cite at most five records.
 
+## Live
+
+- App + API: https://soft-vacherin-490ffe.netlify.app (POST `/api/context-war`)
+- Repo: https://github.com/arefki/context-war-klymb
+
 ## Live API
 
 ```
