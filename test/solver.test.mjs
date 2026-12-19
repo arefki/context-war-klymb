@@ -215,3 +215,204 @@ test("dated official records resolve by recency", () => {
   assert.equal(r.decision, "eligible");
   eqSet(r.evidence, ["D1", "D3"]);
 });
+
+// --- Saturday hardening round: phrasing traps found by probing, fixed in parser ---
+test("disqualifier phrasing states a floor: below X are ineligible", () => {
+  const ok = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Students with a CGPA below 7.0 are ineligible for Nexa."],
+    ["D2", "Official record: Asha has a CGPA of 7.2."],
+  ]);
+  assert.equal(ok.decision, "eligible"); eqSet(ok.evidence, ["D1", "D2"]);
+  const bad = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Students with attendance below 75% will be rejected by Nexa."],
+    ["D2", "Official record: Asha has attendance of 70%."],
+  ]);
+  assert.equal(bad.decision, "ineligible"); eqSet(bad.evidence, ["D1", "D2"]);
+  const many = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Students with more than 1 active backlog are ineligible for Nexa."],
+    ["D2", "Official record: Asha has 2 active backlogs."],
+  ]);
+  assert.equal(many.decision, "ineligible");
+});
+
+test("symbol, cut-off and or-above phrasings", () => {
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa eligibility: CGPA >= 7.5."],
+    ["D2", "Official record: Asha CGPA: 7.6."],
+  ]).decision, "eligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: The Nexa CGPA cut-off is 7.5."],
+    ["D2", "Official record: Asha has a CGPA of 7.2."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires attendance not below 75%."],
+    ["D2", "Official record: Asha has attendance of 80%."],
+  ]).decision, "eligible");
+});
+
+test("number-word limits: gap year and placement offers", () => {
+  const gap = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa allows a gap of at most one year in education."],
+    ["D2", "Official record: Asha has a 2-year gap."],
+  ]);
+  assert.equal(gap.decision, "ineligible"); eqSet(gap.evidence, ["D1", "D2"]);
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa allows at most one placement offer."],
+    ["D2", "Official record: Asha has 2 placement offers."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa allows no more than 1 active backlog."],
+    ["D2", "Official record: Asha has two active backlogs."],
+  ]).decision, "ineligible");
+});
+
+test("aptitude, degree, age, internship-months, final-year attributes", () => {
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires an aptitude score of at least 60."],
+    ["D2", "Official record: Asha scored an aptitude score of 72."],
+  ]).decision, "eligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa is open to B.Tech degree students only."],
+    ["D2", "Official record: Asha is an MCA student."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires age at most 24."],
+    ["D2", "Official record: Asha age is 26."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires an internship of at least 3 months."],
+    ["D2", "Official record: Asha completed a 2 month internship."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa is open to final-year students only."],
+    ["D2", "Official record: Asha is a third-year student."],
+  ]).decision, "ineligible");
+});
+
+test("SSC/HSC, aggregate percentage, throughout academics, CGPA percent scale", () => {
+  const ssc = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires at least 60% in SSC and at least 60% in HSC."],
+    ["D2", "Official record: Asha scored 88% in SSC."],
+    ["D3", "Official record: Asha scored 54% in HSC."],
+  ]);
+  assert.equal(ssc.decision, "ineligible"); eqSet(ssc.evidence, ["D1", "D3"]);
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires an overall percentage of at least 65%."],
+    ["D2", "Official record: Asha has an aggregate of 70%."],
+  ]).decision, "eligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires at least 60% throughout academics."],
+    ["D2", "Official record: Asha scored 88% in 10th and 54% in 12th."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Official record: Asha has a CGPA of 72%."],
+  ]).decision, "eligible");
+});
+
+test("updated policy beats final, expired policy is ignored, equal finals conflict", () => {
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Updated policy: Nexa requires a CGPA of at least 7.5."],
+    ["D3", "Official record: Asha has a CGPA of 7.2."],
+  ]).decision, "ineligible");
+  const expired = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Expired policy: Nexa requires a CGPA of at least 9.0."],
+    ["D2", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D3", "Official record: Asha has a CGPA of 7.2."],
+  ]);
+  assert.equal(expired.decision, "eligible"); eqSet(expired.evidence, ["D2", "D3"]);
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Final policy: Nexa requires a CGPA of at least 7.5."],
+    ["D3", "Official record: Asha has a CGPA of 7.2."],
+  ]).decision, "insufficient_info");
+});
+
+test("amended record, correction that lowers, cleared backlog in one document", () => {
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Official record: Asha has a CGPA of 6.8."],
+    ["D3", "Amended record: Asha has a CGPA of 7.4."],
+  ]).decision, "eligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Official record: Asha has a CGPA of 7.4."],
+    ["D3", "Correction: Asha's corrected CGPA is 6.5. This supersedes D2."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires zero active backlogs."],
+    ["D2", "Official record: Asha had 1 active backlog, now cleared. Active backlogs: 0."],
+  ]).decision, "eligible");
+});
+
+test("backlog history is not proven by no active backlogs; skill absent from list fails", () => {
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires no history of backlogs."],
+    ["D2", "Official record: Asha has no active backlogs."],
+  ]).decision, "insufficient_info");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires proficiency in Java."],
+    ["D2", "Official record: Asha's skills: Python, SQL."],
+  ]).decision, "ineligible");
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires candidates certified in AWS."],
+    ["D2", "Official record: Asha is certified in AWS."],
+  ]).decision, "eligible");
+});
+
+test("rumour policy and draft transcript carry no authority; policy split across documents", () => {
+  const r = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "WhatsApp message: Nexa requires a CGPA of at least 9.0, a senior said."],
+    ["D3", "Official record: Asha has a CGPA of 7.2."],
+  ]);
+  assert.equal(r.decision, "eligible"); eqSet(r.evidence, ["D1", "D3"]);
+  assert.equal(run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Draft transcript: Asha has a CGPA of 9.0."],
+  ]).decision, "insufficient_info");
+  const split = run("Is Asha eligible for the Nexa drive?", [
+    ["D1", "Final policy: Nexa requires a CGPA of at least 7.0."],
+    ["D2", "Final policy: Nexa requires zero active backlogs."],
+    ["D3", "Official record: Asha has a CGPA of 7.2."],
+    ["D4", "Registrar record: Asha has no active backlogs."],
+  ]);
+  assert.equal(split.decision, "eligible"); eqSet(split.evidence, ["D1", "D2", "D3", "D4"]);
+});
+
+test("alternative input formats: records field, wrapped case, structured fields", () => {
+  assert.equal(solve({ case_id: "A", question: "Is Asha eligible for the Nexa drive?", records: [
+    { id: "D1", content: "Final policy: Nexa requires a CGPA of at least 7.0." },
+    { id: "D2", content: "Official record: Asha has a CGPA of 7.2." },
+  ]}).decision, "eligible");
+  assert.equal(solve({ case: { case_id: "B", question: "Is Asha eligible for the Nexa drive?", documents: [
+    { id: "D1", text: "Final policy: Nexa requires a CGPA of at least 7.0." },
+    { id: "D2", text: "Official record: Asha has a CGPA of 6.0." },
+  ]}}).decision, "ineligible");
+  assert.equal(solve({ question: "Is Asha eligible for the Nexa drive?", documents: [
+    { id: "D1", type: "Final policy", text: "Nexa requires a CGPA of at least 7.0." },
+    { id: "D2", type: "Official record", student: "Asha", cgpa: 7.2 },
+  ]}).decision, "eligible");
+});
+
+test("30-document packet, second noise shape: other students, companies, drafts, rumours", () => {
+  const docs = [["D1", "Final policy: Nexa requires a CGPA of at least 7.0 and zero active backlogs."]];
+  for (let i = 2; i <= 26; i++) {
+    const noise = [
+      `Draft policy: Nexa requires a CGPA of at least 9.${i % 10}.`,
+      `Official record: Rohan has a CGPA of 9.9.`,
+      `Final policy: Globex requires a CGPA of at least 9.5.`,
+      `WhatsApp message: a friend said Asha has 5 active backlogs.`,
+      `Notice: placement talk schedule update ${i}.`,
+    ][i % 5];
+    docs.push([`D${i}`, noise]);
+  }
+  docs.push(["D27", "Official record: Asha has a CGPA of 6.6."]);
+  docs.push(["D28", "Registrar record: Asha has no active backlogs."]);
+  docs.push(["D29", "Notice: canteen menu."]);
+  docs.push(["D30", "Notice: library hours."]);
+  const r = run("Is Asha eligible for the Nexa drive?", docs);
+  assert.equal(r.decision, "ineligible");
+  eqSet(r.evidence, ["D1", "D27"]);
+});
