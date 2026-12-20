@@ -66,3 +66,8 @@ Built entirely after kickoff (18 Dec 2026, 21:30 IST problem reveal); nothing
 pre-built. Prep before kickoff was scheduling/rules notes only. AI usage is
 logged step by step in [PROMPTS.md](PROMPTS.md). All records are fictional;
 no personal data, no API keys in this repo.
+
+Deployed solver commit: `94f700ac9ebc6c15cf705c17ae5cd836b05f46ec`
+(Saturday hardening, 32/32 tests green); the final Sunday commit only
+tidies this README and the PROMPTS.md log. Live verification 20 Dec 2026:
+`GET /` 200, official demo → `eligible` with evidence `D1, D3, D5`.
